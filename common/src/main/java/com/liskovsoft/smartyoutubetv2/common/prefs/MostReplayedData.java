@@ -28,7 +28,7 @@ public class MostReplayedData extends DataSaverBase {
     }
 
     public boolean isShowEnabled() {
-        return getBoolean(SHOW_INDEX, true);
+        return getBoolean(SHOW_INDEX, false);
     }
 
     public void setShowEnabled(boolean show) {

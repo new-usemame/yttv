@@ -24,6 +24,8 @@ public final class ModernActionStyle {
 
     public static final int SHAPE_ICON = 0;
     public static final int SHAPE_AVATAR = 1;
+    /** Words in a pill of its own */
+    public static final int SHAPE_TEXT = 2;
 
     private static final Map<Integer, int[]> ICONS = new HashMap<>();
     private static final Map<Integer, Integer> GROUPS = new HashMap<>();
@@ -47,8 +49,8 @@ public final class ModernActionStyle {
         icon(R.id.action_share, R.drawable.modern_ic_share, R.drawable.modern_ic_share_filled);
         icon(R.id.action_playback_queue, R.drawable.modern_ic_queue_music, R.drawable.modern_ic_queue_music_filled);
         icon(R.id.lb_control_closed_captioning, R.drawable.modern_ic_closed_caption, R.drawable.modern_ic_closed_caption_filled);
-        // Video quality and playback settings: the HQ sign of the classic player
-        icon(R.id.lb_control_high_quality, R.drawable.modern_ic_high_quality, R.drawable.modern_ic_high_quality_filled);
+        // Quality, speed and the other settings of the player
+        icon(R.id.lb_control_high_quality, R.drawable.modern_ic_settings, R.drawable.modern_ic_settings_filled);
         icon(R.id.action_video_speed, R.drawable.modern_ic_speed, R.drawable.modern_ic_speed_filled);
         icon(R.id.action_pip, R.drawable.modern_ic_picture_in_picture, R.drawable.modern_ic_picture_in_picture_filled);
         icon(R.id.action_screen_dimming, R.drawable.modern_ic_dark_mode, R.drawable.modern_ic_dark_mode_filled);
@@ -99,6 +101,10 @@ public final class ModernActionStyle {
     public static int shapeOf(int actionId) {
         if (actionId == R.id.action_channel) {
             return SHAPE_AVATAR;
+        }
+
+        if (actionId == R.id.action_info || actionId == R.id.action_subscribe) {
+            return SHAPE_TEXT;
         }
 
         return SHAPE_ICON;

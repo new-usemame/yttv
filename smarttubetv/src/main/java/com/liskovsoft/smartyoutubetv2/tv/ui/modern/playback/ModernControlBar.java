@@ -157,7 +157,7 @@ public class ModernControlBar extends ControlBar {
             measureChild(child, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), MeasureSpec.makeMeasureSpec(mButtonsHeight, MeasureSpec.AT_MOST));
             int group = groupOf(child);
             if (group == ModernActionStyle.GROUP_LEFT) {
-                start += child.getMeasuredWidth();
+                start += child.getMeasuredWidth() + (isText(child) ? mCenterGap : 0);
             } else if (group == ModernActionStyle.GROUP_SOCIAL) {
                 social += child.getMeasuredWidth();
             } else {
@@ -179,7 +179,7 @@ public class ModernControlBar extends ControlBar {
             View child = getChildAt(i);
             View button = child.findViewById(R.id.button);
 
-            if (button == null) {
+            if (button == null || isText(child)) {
                 continue;
             }
 
@@ -263,6 +263,10 @@ public class ModernControlBar extends ControlBar {
             if (child.getVisibility() == View.GONE) {
                 continue;
             }
+            // The ones with words are pills of their own
+            if (isText(child) && left > 0) {
+                left += mCenterGap;
+            }
             layoutChild(child, left);
             left += child.getMeasuredWidth();
         }
@@ -316,6 +320,10 @@ public class ModernControlBar extends ControlBar {
         child.layout(x, top, x + child.getMeasuredWidth(), top + child.getMeasuredHeight());
     }
 
+    private static boolean isText(View child) {
+        return Boolean.TRUE.equals(child.getTag(R.id.modern_button_text));
+    }
+
     private static int groupOf(View child) {
         Object group = child.getTag(R.id.modern_action_group);
         return group instanceof Integer ? (Integer) group : ModernActionStyle.GROUP_OTHER;
@@ -346,7 +354,7 @@ public class ModernControlBar extends ControlBar {
 
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
-            if (isOnStartSide(child) == startSide && child.getVisibility() == View.VISIBLE) {
+            if (isOnStartSide(child) == startSide && child.getVisibility() == View.VISIBLE && !isText(child)) {
                 start = Math.min(start, child.getLeft());
                 end = Math.max(end, child.getRight());
                 top = child.getTop();

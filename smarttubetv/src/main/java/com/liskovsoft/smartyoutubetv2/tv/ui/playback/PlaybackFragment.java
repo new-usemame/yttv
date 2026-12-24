@@ -1454,7 +1454,15 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         mBackgroundManager.showBackgroundColor(colorResId);
     }
 
-    private CharSequence createSubtitle(Video video) {
+    /**
+     * @return null for a row with no title
+     */
+    @Nullable
+    protected HeaderItem createRowHeader(VideoGroup group) {
+        return new HeaderItem(group.getTitle());
+    }
+
+    protected CharSequence createSubtitle(Video video) {
         CharSequence result = video.isShorts ? CompactInfo.compact(getShortInfo(video)) : video.getSecondTitleFull();
 
         if (getContext() != null && video.isLive) {
@@ -1487,7 +1495,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     /**
      * The card's line when it tells the age: the player's has the day alone (e.g. "Published on Oct 7, 2026")
      */
-    private static CharSequence getShortInfo(Video video) {
+    protected static CharSequence getShortInfo(Video video) {
         return CompactInfo.hasAge(video.getSecondTitle()) ? video.getSecondTitle() : video.getSecondTitleFull();
     }
 
@@ -2148,7 +2156,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         VideoGroupObjectAdapter existingAdapter = GridFragmentHelper.findRelatedAdapter(mVideoGroupAdapters, group, this::freeze);
 
         if (existingAdapter == null) {
-            HeaderItem rowHeader = new HeaderItem(group.getTitle());
+            HeaderItem rowHeader = createRowHeader(group);
             int videoGroupId = group.getId(); // Create unique int from category.
 
             LongClickPresenter presenter = group.isShorts() ? mShortsPresenter : group.isChapters() && mChaptersPresenter != null ? mChaptersPresenter : mCardPresenter;

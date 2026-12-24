@@ -19,6 +19,7 @@ import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.track.AudioTrack;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.track.MediaTrack;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.track.SubtitleTrack;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.track.VideoTrack;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.versions.selector.RestoreTrackSelector;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.versions.selector.RestoreTrackSelector.TrackSelectorCallback;
@@ -734,6 +735,17 @@ public class TrackSelectorManager implements TrackSelectorCallback {
             // Fix muted audio/video on stream with higher bitrate than the target
             if ((result instanceof AudioTrack || result instanceof VideoTrack) && result.isEmpty() && tmpResult != null) {
                 result = tmpResult;
+            }
+        }
+
+        // Subtitles picked in another video in a variant this one doesn't have: "English (United Kingdom)" is "English" here
+        if (result != null && result.isEmpty() && originTrack instanceof SubtitleTrack && originTrack.format != null) {
+            String language = SubtitleTrack.toPlainLanguage(originTrack.format.language);
+
+            if (language != null && !language.equals(originTrack.format.language)) {
+                MediaTrack plainTrack = MediaTrack.forRendererIndex(originTrack.rendererIndex);
+                plainTrack.format = Format.createTextSampleFormat(null, null, -1, language);
+                return findBestMatch(plainTrack);
             }
         }
 

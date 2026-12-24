@@ -85,13 +85,13 @@ public final class PlayerButtons {
                     new Row(R.string.player_buttons_social, PlayerTweaksData.PLAYER_BUTTON_LIKE, PlayerTweaksData.PLAYER_BUTTON_DISLIKE,
                             PlayerTweaksData.PLAYER_BUTTON_ADD_TO_PLAYLIST, PlayerTweaksData.PLAYER_BUTTON_PLAYBACK_QUEUE, PlayerTweaksData.PLAYER_BUTTON_CHAT,
                             PlayerTweaksData.PLAYER_BUTTON_SHARE),
-                    new Row(R.string.player_buttons_right, PlayerTweaksData.PLAYER_BUTTON_HIGH_QUALITY, PlayerTweaksData.PLAYER_BUTTON_SUBTITLES,
+                    new Row(R.string.player_buttons_right, PlayerTweaksData.PLAYER_BUTTON_SUBTITLES,
                             PlayerTweaksData.PLAYER_BUTTON_CONTENT_BLOCK, PlayerTweaksData.PLAYER_BUTTON_VIDEO_STATS, PlayerTweaksData.PLAYER_BUTTON_VIDEO_SPEED,
                             PlayerTweaksData.PLAYER_BUTTON_PIP, PlayerTweaksData.PLAYER_BUTTON_SCREEN_DIMMING, PlayerTweaksData.PLAYER_BUTTON_SEARCH,
                             PlayerTweaksData.PLAYER_BUTTON_SEEK_INTERVAL, PlayerTweaksData.PLAYER_BUTTON_VIDEO_ZOOM, PlayerTweaksData.PLAYER_BUTTON_VIDEO_ROTATE,
                             PlayerTweaksData.PLAYER_BUTTON_VIDEO_FLIP, PlayerTweaksData.PLAYER_BUTTON_SOUND_OFF, PlayerTweaksData.PLAYER_BUTTON_AUDIO_ONLY,
                             PlayerTweaksData.PLAYER_BUTTON_AFR, PlayerTweaksData.PLAYER_BUTTON_STREAM_TYPE,
-                            PlayerTweaksData.PLAYER_BUTTON_CLOCKS)))
+                            PlayerTweaksData.PLAYER_BUTTON_CLOCKS, PlayerTweaksData.PLAYER_BUTTON_HIGH_QUALITY)))
     );
 
     /**

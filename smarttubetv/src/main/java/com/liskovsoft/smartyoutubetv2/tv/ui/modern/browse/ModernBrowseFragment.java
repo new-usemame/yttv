@@ -708,6 +708,11 @@ public class ModernBrowseFragment extends Fragment implements BrowseView, Modern
         }
 
         mPresenter.setShownSections(sectionIds, isOnlyMoved);
+
+        if (!isOnlyMoved) {
+            // The sections were taken out and put back: the focus stays in the rail
+            mHandler.post(() -> mRail.focusSelected());
+        }
     }
 
     @Override

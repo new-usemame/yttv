@@ -643,8 +643,6 @@ public class ModernNavRail extends FrameLayout {
             boolean filled = entry.type == TYPE_SECTION && (mIsExpanded && focusedEntry != null ? focused : entry.id == mSelectedId);
 
             item.setBackgroundResource(pill ? R.drawable.modern_rail_pill : 0);
-            // Picked up: out of the row
-            item.setTranslationX(item == mMoving ? ModernRtl.towardEnd(this, getResources().getDimension(R.dimen.modern_rail_moving_shift)) : 0);
 
             if (entry.type == TYPE_EDIT) {
                 ((TextView) item.findViewById(R.id.modern_rail_label)).setTextColor(pill ? mOnLightColor : mInactiveColor);
@@ -752,13 +750,38 @@ public class ModernNavRail extends FrameLayout {
         mIsEditMode = false;
         mMoving = null;
         List<Integer> shown = new ArrayList<>();
+        List<View> gone = new ArrayList<>();
 
         for (View item : mItems) {
             Entry entry = (Entry) item.getTag();
 
-            if (entry.type == TYPE_SECTION && !mHidden.contains(entry.id)) {
-                shown.add(entry.id);
+            if (entry.type == TYPE_SECTION) {
+                if (mHidden.contains(entry.id)) {
+                    gone.add(item);
+                } else {
+                    shown.add(entry.id);
+                }
             }
+        }
+
+        // The items are in their places already: made again, the focus would leave the rail with them
+        if (gone.contains(findFocus())) {
+            for (View item : mItems) {
+                if (((Entry) item.getTag()).type == TYPE_SECTION && !gone.contains(item)) {
+                    item.requestFocus();
+                    break;
+                }
+            }
+        }
+
+        for (View item : gone) {
+            mList.removeView(item);
+        }
+
+        updateItems();
+
+        if (mEditItem != null) {
+            ((TextView) mEditItem.findViewById(R.id.modern_rail_label)).setText(R.string.rail_edit);
         }
 
         boolean isOnlyMoved = mHidden.equals(mHiddenBefore);
@@ -772,12 +795,12 @@ public class ModernNavRail extends FrameLayout {
             mListener.onSectionsEdited(shown, isOnlyMoved && !mIsModelPending);
         }
 
-        mIsModelPending = false;
-
-        // Without the hidden ones, EDIT again in place of DONE
-        if (mModel != null) {
+        if (mIsModelPending) {
+            mIsModelPending = false;
             setModel(mModel);
         }
+
+        applyState();
 
         return true;
     }

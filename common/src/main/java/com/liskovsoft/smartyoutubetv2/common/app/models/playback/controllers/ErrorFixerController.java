@@ -3,7 +3,9 @@ package com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers;
 import android.os.SystemClock;
 
 import android.annotation.SuppressLint;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.Intent;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.Uri;
@@ -35,6 +37,7 @@ import com.liskovsoft.googlecommon.common.helpers.RetrofitHelper;
 import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata;
 import com.liskovsoft.sharedutils.helpers.Helpers;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.okhttp.OkHttpManager;
@@ -5883,6 +5886,17 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             return;
         }
 
+        // YouTube's own app has the license: the video goes on there, and back from it is where this one was opened
+        if (openInYouTubeApp(context, getVideo())) {
+            failure.action("protected_official_app");
+
+            if (getPlayer() != null) {
+                getPlayer().finish();
+            }
+
+            return;
+        }
+
         String message = context.getString(R.string.msg_protected_media);
         MessageHelpers.showLongMessage(context, message);
 
@@ -5894,6 +5908,30 @@ public class ErrorFixerController extends BasePlayerController implements OnLong
             // The title is seen only with the controls
             getPlayer().showOverlay(true);
         }
+    }
+
+    /**
+     * @return false when the device doesn't have it
+     */
+    private static boolean openInYouTubeApp(Context context, @Nullable Video video) {
+        if (video == null || video.videoId == null) {
+            return false;
+        }
+
+        VideoStateService.State state = VideoStateService.instance(context).getByVideoId(video.videoId);
+        long positionSec = state != null ? state.positionMs / 1_000 : 0;
+        String url = "https://www.youtube.com/watch?v=" + video.videoId + (positionSec > 10 ? "&t=" + positionSec : "");
+
+        for (String packageName : new String[] {"com.google.android.youtube.tv", "com.amazon.firetv.youtube"}) {
+            try {
+                context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return true;
+            } catch (ActivityNotFoundException | SecurityException e) {
+                Log.d(TAG, "%s: %s", packageName, e.getMessage());
+            }
+        }
+
+        return false;
     }
 
     /**

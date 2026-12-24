@@ -8,6 +8,7 @@ import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 import androidx.core.widget.ImageViewCompat;
@@ -114,6 +115,7 @@ public class ModernControlButtonPresenterSelector extends ControlButtonPresenter
             // Every button but the transport ones is in one of the two pills (drawn by the bar)
             boolean grouped = group != ModernActionStyle.GROUP_TRANSPORT;
             button.setBackgroundResource(grouped ? R.drawable.modern_player_button_bg_grouped : R.drawable.modern_player_button_bg);
+            applyText(root, button, icon, action, actionId, shape, res);
             applyIcon(icon, action, actionId, shape, res);
 
             applyFocus(root, button.isFocused());
@@ -128,6 +130,26 @@ public class ModernControlButtonPresenterSelector extends ControlButtonPresenter
         public void onUnbindViewHolder(ViewHolder viewHolder) {
             super.onUnbindViewHolder(viewHolder);
             viewHolder.view.findViewById(R.id.button).setOnFocusChangeListener(null);
+        }
+
+        private static void applyText(View root, View button, View icon, Action action, int actionId, int shape, Resources res) {
+            TextView text = root.findViewById(R.id.modern_button_text);
+            boolean isText = shape == ModernActionStyle.SHAPE_TEXT;
+            text.setVisibility(isText ? View.VISIBLE : View.GONE);
+            icon.setVisibility(isText ? View.GONE : View.VISIBLE);
+            root.setTag(R.id.modern_button_text, isText);
+            int padding = isText ? res.getDimensionPixelSize(R.dimen.modern_player_pill_padding) : 0;
+
+            if (isText) {
+                text.setText(actionId == R.id.action_info ? R.string.player_description
+                        : isActive(action) ? R.string.player_subscribed : R.string.player_subscribe);
+                button.getLayoutParams().width = ViewGroup.LayoutParams.WRAP_CONTENT;
+                button.setBackgroundResource(R.drawable.modern_player_pill_bg);
+                // It says what it is
+                root.setTag(R.id.modern_action_label, null);
+            }
+
+            button.setPadding(padding, 0, padding, 0);
         }
 
         private static void applyIcon(ImageView icon, Action action, int actionId, int shape, Resources res) {
@@ -169,6 +191,7 @@ public class ModernControlButtonPresenterSelector extends ControlButtonPresenter
             int color = ContextCompat.getColor(context, focused ? R.color.modern_on_light : R.color.modern_text_primary);
             ImageView icon = root.findViewById(R.id.icon);
 
+            ((TextView) root.findViewById(R.id.modern_button_text)).setTextColor(color);
             ImageViewCompat.setImageTintList(icon, Boolean.TRUE.equals(icon.getTag()) ? ColorStateList.valueOf(color) : null);
         }
     }

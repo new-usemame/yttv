@@ -108,6 +108,21 @@ public class SubtitleTrack extends MediaTrack {
         return trimMarker(Helpers.replace(Helpers.replace(language, TRIM_PATTERN1, ""), TRIM_PATTERN2, "")); // english - us bla -> english
     }
 
+    /**
+     * The language alone, with no country, script or marker: "english (united kingdom)" is "english"
+     */
+    @Nullable
+    public static String toPlainLanguage(@Nullable String language) {
+        if (language == null || isOriginalChoice(language)) {
+            return language;
+        }
+
+        String trimmed = trim(language);
+        int end = trimmed.indexOf(" (");
+
+        return end > 0 ? trimmed.substring(0, end) : trimmed;
+    }
+
     public static String trimIfAuto(String language) {
         return isAuto(language) ? trim(language) : language;
     }

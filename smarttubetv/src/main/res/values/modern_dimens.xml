@@ -33,7 +33,6 @@
     <!-- EDIT at the end of the rail, and what the keys do while it's edited -->
     <dimen name="modern_rail_edit_size">11sp</dimen>
     <dimen name="modern_rail_hint_bottom">12dp</dimen>
-    <dimen name="modern_rail_moving_shift">10dp</dimen>
     <dimen name="modern_rail_divider">1.5dp</dimen>
     <!-- The edge of a panel over another of a gradient color scheme (Discord's subtle border) -->
     <dimen name="modern_layer_edge">1dp</dimen>

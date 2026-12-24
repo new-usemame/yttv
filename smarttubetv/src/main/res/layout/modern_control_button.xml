@@ -22,5 +22,16 @@
             android:layout_gravity="center"
             android:importantForAccessibility="no"
             android:scaleType="fitCenter" />
+
+        <TextView
+            android:id="@+id/modern_button_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textSize="@dimen/modern_player_pill_text"
+            android:visibility="gone" />
     </FrameLayout>
 </FrameLayout>

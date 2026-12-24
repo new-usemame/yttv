@@ -36,6 +36,10 @@
     <string name="option_background_playback_pip">Picture in picture</string>
     <string name="option_background_playback_only_audio">Only audio</string>
     <string name="playback_settings">Advanced playback settings</string>
+    <string name="player_menu_title">Settings</string>
+    <string name="player_description">Description</string>
+    <string name="player_subscribe">Subscribe</string>
+    <string name="player_subscribed">Subscribed</string>
     <string name="video_speed">Video speed</string>
     <string name="resolution_switch">Switch resolution</string>
     <string name="video_buffer">Video buffer</string>
@@ -399,7 +403,7 @@
     <string name="msg_device_refuses_audio">The device refuses to play sound. Restart the device to fix it.</string>
     <string name="msg_attestation_sign_in">YouTube stopped this video on every client to check that you\'re not a bot. Sign in to play it.</string>
     <string name="msg_bot_check_vpn">YouTube stopped this video on every client to check that you\'re not a bot. Sign in, or turn off the VPN, to play it.</string>
-    <string name="msg_protected_media">This video is DRM-protected and can\'t be played in this app.</string>
+    <string name="msg_protected_media">This one only plays in YouTube\'s own app.</string>
     <string name="msg_no_playable_video">This device can\'t decode this video\'s picture, so only its sound plays.</string>
     <!-- The name of the setting that may show it, "Unlock all video formats". Android cuts a message at two lines, about 75 characters. -->
     <string name="msg_no_playable_video_locked">This device can\'t decode the picture. Try \"%s\".</string>

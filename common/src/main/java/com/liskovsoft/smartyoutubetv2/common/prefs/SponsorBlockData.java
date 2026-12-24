@@ -294,9 +294,8 @@ public class SponsorBlockData implements ProfileChangeListener {
 
             mColorCategories.addAll(Arrays.asList(categoriesArr));
         } else {
+            // The parts are skipped all the same: the bar stays plain
             mColorCategories.clear();
-
-            mColorCategories.addAll(mAllCategories);
         }
 
         if (excludedChannels != null) {

@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat;
 import androidx.leanback.media.PlayerAdapter;
 import androidx.leanback.widget.BaseGridView;
 import androidx.leanback.widget.FocusHighlight;
+import androidx.leanback.widget.HeaderItem;
 import androidx.leanback.widget.HorizontalGridView;
 import androidx.leanback.widget.ListRowPresenter;
 import androidx.leanback.widget.OnChildViewHolderSelectedListener;
@@ -28,6 +29,7 @@ import androidx.leanback.widget.VerticalGridView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoLoaderController;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter;
 import com.liskovsoft.smartyoutubetv2.common.misc.Skins;
@@ -668,6 +670,29 @@ public class ModernPlaybackFragment extends PlaybackFragment {
         }
 
         return false;
+    }
+
+    /**
+     * As YouTube's: the videos under the controls speak for themselves
+     */
+    @Override
+    protected HeaderItem createRowHeader(VideoGroup group) {
+        return getContext() != null && getString(R.string.suggestions).equals(group.getTitle()) ? null : super.createRowHeader(group);
+    }
+
+    /**
+     * As YouTube's: the channel, the views and the age, no counts of likes, comments and subscribers
+     */
+    @Override
+    protected CharSequence createSubtitle(Video video) {
+        CharSequence info = getShortInfo(video);
+
+        if (getContext() == null || !video.isLive) {
+            return info;
+        }
+
+        return TextUtils.concat(info, " ", Video.TERTIARY_TEXT_DELIM, " ",
+                Utils.color(getString(R.string.badge_live), ContextCompat.getColor(requireContext(), R.color.red)));
     }
 
     /**

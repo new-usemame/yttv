@@ -106,21 +106,22 @@ public class HQDialogController extends BasePlayerController {
         fitVideoIntoDialog();
 
         addQualityCategories();
+        addCategoryInt(AppDialogUtil.createSpeedListCategory(getContext(), getPlayer()));
         addAudioLanguage();
-        addPresetsCategory();
         addVideoZoomCategory();
-        addNetworkEngine();
-        addClientCategory();
-        addVideoBufferCategory();
+        addSleepTimerCategory();
+        addPresetsCategory();
         addAudioDelayCategory();
         addPitchEffectCategory();
-        addSleepTimerCategory();
+        addVideoBufferCategory();
+        addNetworkEngine();
+        addClientCategory();
         //addBackgroundPlaybackCategory();
 
         appendOptions(mCategoriesInt);
         appendOptions(mCategories);
 
-        mAppDialogPresenter.showDialog(getContext().getString(R.string.playback_settings), this::onDialogHide);
+        mAppDialogPresenter.showDialog(getContext().getString(R.string.player_menu_title), this::onDialogHide);
     }
 
     private void addQualityCategories() {
