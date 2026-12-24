@@ -8,6 +8,7 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.modern.widgets;
 final class ThumbSize {
     // The widths are its multiples: 360, 720, 1080...
     private static final int WIDTH_STEP = 360;
+    private static final float MAX_ENLARGED = 1.05f;
     // Height to width of a video, a short and a channel
     private static final float[] SHAPES = {9 / 16f, 16 / 9f, 1f};
     // Of one shape: sizes in whole pixels are off by a little, e.g. 317x179 px is 16:9
@@ -21,7 +22,9 @@ final class ThumbSize {
     }
 
     static ThumbSize of(int tileWidth, int tileHeight) {
-        int width = (tileWidth + WIDTH_STEP - 1) / WIDTH_STEP * WIDTH_STEP;
+        // A little enlarged is as good to the eye and less than half the pixels: 720 for a tile of 730, not 1080
+        int needed = Math.round(tileWidth / MAX_ENLARGED);
+        int width = Math.max(1, (needed + WIDTH_STEP - 1) / WIDTH_STEP) * WIDTH_STEP;
         float shape = (float) tileHeight / tileWidth;
 
         // The exact one: one size a step, whatever the tile's was rounded to

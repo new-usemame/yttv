@@ -25,6 +25,7 @@ import java.util.Set;
 
 public class HQDialogController extends BasePlayerController {
     private static final String TAG = HQDialogController.class.getSimpleName();
+    private static final int QUALITY_ID = 157;
     private static final int VIDEO_FORMATS_ID = 132;
     private static final int AUDIO_FORMATS_ID = 133;
     private static final int CLIENT_ID = 153;
@@ -105,11 +106,25 @@ public class HQDialogController extends BasePlayerController {
     private void onHighQualityClicked() {
         fitVideoIntoDialog();
 
-        addQualityCategories();
+        mCategoriesInt.clear();
+        addQualityCategory();
         addCategoryInt(AppDialogUtil.createSpeedListCategory(getContext(), getPlayer()));
         addAudioLanguage();
         addVideoZoomCategory();
         addSleepTimerCategory();
+        appendOptions(mCategoriesInt);
+        mAppDialogPresenter.appendCategory(OptionCategory.singleButton(UiOptionItem.menu(
+                UiOptionItem.from(getContext().getString(R.string.player_menu_more), option -> showMore()))));
+
+        mAppDialogPresenter.showDialog(getContext().getString(R.string.player_menu_title), this::onDialogHide);
+    }
+
+    /**
+     * What only a few need: the formats by name, the buffer, the way the video is loaded
+     */
+    private void showMore() {
+        mCategoriesInt.clear();
+        addQualityCategories();
         addPresetsCategory();
         addAudioDelayCategory();
         addPitchEffectCategory();
@@ -121,7 +136,28 @@ public class HQDialogController extends BasePlayerController {
         appendOptions(mCategoriesInt);
         appendOptions(mCategories);
 
-        mAppDialogPresenter.showDialog(getContext().getString(R.string.player_menu_title), this::onDialogHide);
+        mAppDialogPresenter.showDialog(getContext().getString(R.string.player_menu_more), this::onDialogHide);
+    }
+
+    /**
+     * One row for each quality, the highest first, as YouTube names them
+     */
+    private void addQualityCategory() {
+        if (getPlayer() == null) {
+            return;
+        }
+
+        FormatItem current = getPlayer().getVideoFormat();
+        List<OptionItem> options = new ArrayList<>();
+
+        for (Map.Entry<Integer, FormatItem> quality : VideoFormatStep.getQualities(getPlayer().getVideoFormats(), current).entrySet()) {
+            options.add(UiOptionItem.from(quality.getValue(), quality.getKey() + "p",
+                    quality.getKey() == VideoFormatStep.getHeight(current), this::selectFormatOption));
+        }
+
+        if (!options.isEmpty()) {
+            addCategoryInt(OptionCategory.from(QUALITY_ID, OptionCategory.TYPE_RADIO_LIST, getContext().getString(R.string.player_menu_quality), options));
+        }
     }
 
     private void addQualityCategories() {

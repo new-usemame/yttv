@@ -933,7 +933,7 @@ public class AppDialogUtil {
         for (float speed : data.isLongSpeedListEnabled() ? Utils.SPEED_LIST_LONG :
                 data.isExtraLongSpeedListEnabled() ? Utils.SPEED_LIST_EXTRA_LONG : Utils.SPEED_LIST_SHORT) {
             items.add(UiOptionItem.from(
-                    String.valueOf(speed),
+                    speed == 1.0f ? context.getString(R.string.player_speed_normal) : String.valueOf(speed),
                     optionItem -> {
                         if (playbackController != null) {
                             //playerData.setSpeed(playbackController.getVideo().channelId, speed);

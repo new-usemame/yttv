@@ -4,7 +4,10 @@ import androidx.annotation.Nullable;
 
 import com.google.android.exoplayer2.Format;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * The video's format a step up or down by a key (see HQDialogController#stepVideoFormat, #161): the next higher or lower resolution
@@ -57,6 +60,49 @@ public final class VideoFormatStep {
         }
 
         return best;
+    }
+
+    /**
+     * @return each quality of the video with the format it's played in, the highest first: in the codec that plays when it has it
+     */
+    public static Map<Integer, FormatItem> getQualities(@Nullable List<FormatItem> formats, @Nullable FormatItem current) {
+        Map<Integer, FormatItem> result = new TreeMap<>(Collections.reverseOrder());
+
+        if (formats == null) {
+            return result;
+        }
+
+        String codec = getCodec(current);
+        Format playing = getFormat(current);
+
+        for (FormatItem item : formats) {
+            Format format = getFormat(item);
+            int height = getHeight(format);
+
+            if (height <= 0) {
+                continue;
+            }
+
+            Format best = getFormat(result.get(height));
+
+            if (best == null) {
+                result.put(height, item);
+                continue;
+            }
+
+            boolean isSameCodec = codec != null && codec.equals(TrackSelectorUtil.codecNameShort(format.codecs));
+            boolean isBestSameCodec = codec != null && codec.equals(TrackSelectorUtil.codecNameShort(best.codecs));
+
+            if (isSameCodec != isBestSameCodec ? isSameCodec : playing != null && isMoreAlike(playing, format, best)) {
+                result.put(height, item);
+            }
+        }
+
+        return result;
+    }
+
+    public static int getHeight(@Nullable FormatItem item) {
+        return getHeight(getFormat(item));
     }
 
     /**

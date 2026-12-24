@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.RequestBuilder;
 import com.bumptech.glide.load.DataSource;
+import com.bumptech.glide.load.DecodeFormat;
 import com.bumptech.glide.load.Transformation;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.engine.GlideException;
@@ -22,6 +23,7 @@ import com.bumptech.glide.load.resource.bitmap.CenterCrop;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
+import com.liskovsoft.sharedutils.helpers.DeviceHelpers;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.utils.ClickbaitRemover;
@@ -233,6 +235,8 @@ public class ModernCardPresenter extends LongClickPresenter {
                     .load(url)
                     .placeholder(shownImage)
                     .override(size.width, size.height)
+                    // Half the bytes to draw: the graphics of a TV with little memory were the limit when scrolling
+                    .format(isSmallDevice(context) ? DecodeFormat.PREFER_RGB_565 : DecodeFormat.PREFER_ARGB_8888)
                     .transform(shape)
                     .transition(transition)
                     .diskCacheStrategy(DiskCacheStrategy.ALL)
@@ -249,6 +253,10 @@ public class ModernCardPresenter extends LongClickPresenter {
         }
 
         request.into(card.getThumbView());
+    }
+
+    private static boolean isSmallDevice(Context context) {
+        return DeviceHelpers.getDeviceRam(context) < 2_500_000_000L;
     }
 
     private boolean isImageShown(ModernVideoCard card, String imageUrl) {
