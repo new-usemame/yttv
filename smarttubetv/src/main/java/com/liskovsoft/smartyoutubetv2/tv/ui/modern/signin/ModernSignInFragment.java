@@ -81,7 +81,7 @@ public class ModernSignInFragment extends Fragment implements SignInView {
     private void showPlaceholder() {
         mFullSignInUrl = null;
         mCode.setText(R.string.signin_view_title);
-        mDescription.setText(getString(R.string.signin_view_description, ""));
+        mDescription.setText(null); // no address to go to yet
         showQrCode(YTSignInPresenter.SIGN_IN_URL);
     }
 
@@ -126,6 +126,11 @@ public class ModernSignInFragment extends Fragment implements SignInView {
 
         // An error has no address: the code of the sign-in page stays
         showQrCode(mFullSignInUrl);
+
+        if (signInUrl.isEmpty()) { // an error: nothing to scan or to enter
+            mDescription.setText(null);
+            return;
+        }
 
         String description = getString(R.string.signin_view_description, signInUrl);
         int start = description.indexOf(signInUrl);

@@ -11,6 +11,7 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.CategoryEmptyError;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.SignInError;
@@ -62,10 +63,8 @@ public final class ModernStatePage {
             String[] message = context.getString(R.string.msg_cant_load_content).split("\n", 2);
             title.setText(trimEnd(message[0]));
             setText(text, message.length > 1 ? message[1] : null);
-            // Why, and the server's host when its request failed, e.g. "HTTP 429 (www.youtube.com)" (see ErrorMessages#describe)
-            String described = ErrorMessages.describe(error);
-            setText(details, described != null && !described.equals(error.getMessage()) ? described
-                    : String.format("%s: %s", error.getClass().getSimpleName(), error.getMessage()));
+            // Why is for the log, not for the wall
+            Log.e("ModernStatePage", "Can't load content: %s", ErrorMessages.describe(error));
             addAction(actions, retry != null ? context.getString(R.string.modern_try_again) : null, retry);
             addAction(actions, data.getActionText(), data::onAction);
         } else {

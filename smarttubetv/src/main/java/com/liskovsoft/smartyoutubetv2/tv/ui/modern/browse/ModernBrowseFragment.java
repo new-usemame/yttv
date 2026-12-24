@@ -808,7 +808,8 @@ public class ModernBrowseFragment extends Fragment implements BrowseView, Modern
         }
 
         View next = focused.focusSearch(startFocus);
-        return next == null || next == focused || isInside(next, mRail);
+        // From a button in the middle of a message page the nearest view that way is the search box above it: the rail, not that
+        return next == null || next == focused || isInside(next, mRail) || (isInside(focused, mContent) && !isInside(next, mContent));
     }
 
     /**

@@ -35,7 +35,7 @@
     <string name="option_background_playback_off">Disabled</string>
     <string name="option_background_playback_pip">Picture in picture</string>
     <string name="option_background_playback_only_audio">Only audio</string>
-    <string name="playback_settings">Advanced playback settings</string>
+    <string name="playback_settings">Settings</string>
     <string name="msg_no_subtitles">No subtitles for this video</string>
     <string name="player_menu_title">Settings</string>
     <string name="player_menu_quality">Quality</string>
@@ -60,7 +60,7 @@
     <string name="section_is_empty">Oops! There is nothing in here</string>
     <string name="dialog_add_to_playlist">Add/Remove from playlist</string>
     <string name="msg_signed_users_only">Signed users only</string>
-    <string name="msg_cant_load_content">Can\'t load content.\n1) Turn on watch history.\n2) Check date and time on the device.\n3) Check network connection.\n4) Check your proxy settings.\n5) Try to sign in to your account.\n6) Maybe there is nothing in here.</string>
+    <string name="msg_cant_load_content">Can\\'t load this page.\nCheck the internet connection, then try again.</string>
     <string name="title_video_presets">Video presets</string>
     <string name="hdr_not_decodable">No HDR: this device\'s decoder can\'t play YouTube\'s HDR formats</string>
     <string name="settings_accounts">Accounts</string>
@@ -1016,7 +1016,7 @@
     <string name="upcoming_starting_soon">Starting soon</string>
     <string name="action_playlist_remove">Remove from playlist</string>
     <string name="signin_view_title">User Code is loading…</string>
-    <string name="signin_view_description">To sign-in enter this code on page %s\nNOTE. Works only with Firefox or Chrome browsers.</string>
+    <string name="signin_view_description">Scan the code with your phone, or go to %s and enter:</string>
     <string name="signin_view_action_text">Done</string>
     <string name="signin_view_error">Couldn\'t get the sign-in code</string>
     <string name="require_checked">Requires \"%s\"</string>
@@ -1252,7 +1252,7 @@
     <string name="hide_watched_from_home">Hide watched videos from Home</string>
     <string name="remote_control_dial">Show in YouTube cast list (DIAL)</string>
     <string name="remote_control_permission">Background Remote control requires Overlay permission</string>
-    <string name="login_from_browser">Login from browser</string>
+    <string name="login_from_browser">Sign in with a browser on this TV</string>
     <string name="disable_remote_history">Disable history when using remote control</string>
     <string name="keyboard_fix">Prevent OK button from opening the keyboard (G20s and others)</string>
     <string name="nothing_found">Nothing found</string>
