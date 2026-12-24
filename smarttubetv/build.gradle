@@ -157,7 +157,7 @@ android {
             applicationId "org.cygnusx1.electriceel.beta"
         }
         ststable {
-            applicationId "org.cygnusx1.electriceel.stable"
+            applicationId "local.yttv"
         }
     }
 }

@@ -758,7 +758,7 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
         // ones never saved (the defaults of an account that changed none). An account signed in from None has None's look
         // (see AppPrefs.isNewProfile).
         boolean isNewUser = TextUtils.isEmpty(data) && mPrefs.isNewProfile();
-        mSkinId = Helpers.parseInt(split, 32, isNewUser ? SKIN_HYBRID : SKIN_CLASSIC);
+        mSkinId = Helpers.parseInt(split, 32, SKIN_MODERN);
         mColorSchemeId = Helpers.parseInt(split, 3, getDefaultColorSchemeId(mSkinId));
         // 33: restoreMenus
         mAddToPlaylistSorting = Helpers.parseInt(split, 34, ADD_TO_PLAYLIST_SORTING_NAME);
@@ -804,7 +804,7 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
      * Of an account that never saved one: Electric Blue Gradient in the modern and hybrid skins, Electric Blue in the classic one
      */
     private static int getDefaultColorSchemeId(int skinId) {
-        return skinId == SKIN_CLASSIC ? COLOR_SCHEME_ELECTRIC_BLUE : COLOR_SCHEME_ELECTRIC_BLUE_GRADIENT;
+        return 1; // Dark Grey
     }
 
     /**
