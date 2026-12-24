@@ -9,6 +9,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
+import com.liskovsoft.smartyoutubetv2.common.utils.CaptionOptions;
 import com.liskovsoft.youtubeapi.service.internal.MediaServiceData;
 
 public class SubtitleSettingsPresenter extends BasePresenter<Void> {
@@ -32,17 +33,13 @@ public class SubtitleSettingsPresenter extends BasePresenter<Void> {
      * The rows of the panel show shows (see SettingsPanel)
      */
     public void appendRows(SettingsRows settingsPresenter) {
-        settingsPresenter.appendSingleSwitch(AppDialogUtil.createSubtitleChannelOption(getContext()));
-        settingsPresenter.appendSingleSwitch(AppDialogUtil.createSentenceSubtitlesOption(getContext()));
+        CaptionOptions.appendOnByDefault(getContext(), settingsPresenter, () -> {});
+        CaptionOptions.appendLook(getContext(), settingsPresenter);
+        CaptionOptions.appendText(getContext(), settingsPresenter);
         // No video's captions here: off in general (see CaptionStylesData)
         settingsPresenter.appendSingleSwitch(AppDialogUtil.createCaptionStylesOption(getContext(), false));
+        settingsPresenter.appendSingleSwitch(AppDialogUtil.createSubtitleChannelOption(getContext()));
         settingsPresenter.appendSingleSwitch(AppDialogUtil.createMuteCensoredWordsOption(getContext()));
-        // Can't work properly. There is no robust language detection.
-        //appendSubtitleLanguageCategory(settingsPresenter);
-        //appendMoreSubtitlesSwitch(settingsPresenter);
-        appendSubtitleStyleCategory(settingsPresenter);
-        appendSubtitleSizeCategory(settingsPresenter);
-        appendSubtitlePositionCategory(settingsPresenter);
     }
 
     //private void appendSubtitleLanguageCategory(AppSettingsPresenter settingsPresenter) {
@@ -72,21 +69,6 @@ public class SubtitleSettingsPresenter extends BasePresenter<Void> {
     //
     //    settingsPresenter.appendRadioCategory(subtitleLanguageTitle, options);
     //}
-
-    private void appendSubtitleStyleCategory(SettingsRows settingsPresenter) {
-        OptionCategory category = AppDialogUtil.createSubtitleStylesCategory(getContext());
-        settingsPresenter.appendRadioCategory(category.title, category.options);
-    }
-
-    private void appendSubtitleSizeCategory(SettingsRows settingsPresenter) {
-        OptionCategory category = AppDialogUtil.createSubtitleSizeCategory(getContext());
-        settingsPresenter.appendRadioCategory(category.title, category.options);
-    }
-
-    private void appendSubtitlePositionCategory(SettingsRows settingsPresenter) {
-        OptionCategory category = AppDialogUtil.createSubtitlePositionCategory(getContext());
-        settingsPresenter.appendRadioCategory(category.title, category.options);
-    }
 
     private void appendMoreSubtitlesSwitch(SettingsRows settingsPresenter) {
         settingsPresenter.appendSingleSwitch(UiOptionItem.from("Unlock more subtitles",

@@ -5,7 +5,7 @@ import android.content.Context;
 import com.liskovsoft.smartyoutubetv2.common.prefs.common.DataSaverBase;
 
 /**
- * Subtitles one sentence at a time (see SentenceSubtitles). Off by default.<br/>
+ * Subtitles one sentence at a time (see SentenceSubtitles). On by default.<br/>
  * Each account has its own value.
  */
 public class SentenceSubtitlesData extends DataSaverBase {
@@ -27,7 +27,7 @@ public class SentenceSubtitlesData extends DataSaverBase {
     }
 
     public boolean isEnabled() {
-        return getBoolean(ENABLED_INDEX);
+        return getBoolean(ENABLED_INDEX, true);
     }
 
     public void setEnabled(boolean enable) {

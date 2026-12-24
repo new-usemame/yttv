@@ -15,7 +15,9 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.ScreensaverManager;
+import com.liskovsoft.smartyoutubetv2.common.prefs.CaptionLookData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
+import com.liskovsoft.smartyoutubetv2.common.utils.CaptionLanguages;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 
@@ -636,6 +638,14 @@ public class VideoStateController extends BasePlayerController {
         if (getPlayerData().isSubtitlesPerChannelEnabled()) {
             result = getPlayerData().isSubtitlesPerChannelEnabled(video != null ? video.channelId : null)
                     ? getPlayerData().getLastSubtitleFormat() : FormatItem.SUBTITLE_NONE;
+        }
+
+        CaptionLookData look = CaptionLookData.instance(getContext());
+
+        // On by default: every video starts with them, till they're turned off for it
+        if (look.isOnByDefault()) {
+            result = video != null && look.isOffFor(video.videoId) ? FormatItem.SUBTITLE_NONE
+                    : CaptionLanguages.pick(getContext(), getPlayerData().getLastSubtitleFormats(), getPlayer().getSubtitleFormats());
         }
 
         // Off for this video by the error fixer (e.g. their server answered 429 too many requests), for a while (see

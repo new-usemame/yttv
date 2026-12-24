@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Under the last shelf of Home: the pill of the top bar search, white when focused -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:paddingTop="@dimen/modern_shelf_header_top"
+    android:paddingBottom="24dp">
+
+    <TextView
+        android:id="@+id/modern_refresh_button"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/modern_search_box_height"
+        android:background="@drawable/modern_search_pill"
+        android:drawableStart="@drawable/modern_ic_refresh"
+        android:drawablePadding="8dp"
+        android:drawableTint="@color/modern_search_text"
+        android:focusable="true"
+        android:focusableInTouchMode="true"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center_vertical"
+        android:includeFontPadding="false"
+        android:paddingStart="16dp"
+        android:paddingEnd="20dp"
+        android:text="@string/home_refresh"
+        android:textColor="@color/modern_search_text"
+        android:textSize="@dimen/modern_rail_label_size" />
+</FrameLayout>

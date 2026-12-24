@@ -30,8 +30,8 @@ import java.util.Set;
  * read at a glance is cut too, at a pause, a comma or near its middle.
  */
 final class Sentences {
-    // About three lines at the default size (a line holds about 44 characters)
-    static final int MAX_CHARS = 120;
+    // Two lines (see CaptionText#LINE_CHARS)
+    static final int MAX_CHARS = 84;
     // The shortest part of a long sentence cut in two
     static final int MIN_PART_CHARS = 20;
     // Between the starts of two words: the speaker paused in between
@@ -188,6 +188,43 @@ final class Sentences {
     static Timeline build(@NonNull Subtitle subtitle) {
         List<Piece> pieces = toPieces(readShown(subtitle));
         return pieces.isEmpty() ? null : new Builder(pieces).build();
+    }
+
+    /**
+     * Automatic captions, their words with times of their own, and translations of them: their lines roll up, each shown twice
+     */
+    static boolean isRolling(@NonNull Subtitle subtitle) {
+        int count = Math.min(subtitle.getEventTimeCount(), 200);
+        int shown = 0;
+        int repeated = 0;
+        String lastLine = null;
+
+        for (int i = 0; i < count; i++) {
+            List<Cue> cues = subtitle.getCues(subtitle.getEventTime(i));
+
+            if (cues.isEmpty() || cues.get(0).text == null) {
+                continue;
+            }
+
+            CharSequence first = cues.get(0).text;
+
+            if (first instanceof Spanned && ((Spanned) first).getSpans(0, first.length(), WordTimeSpan.class).length > 0) {
+                return true;
+            }
+
+            String text = first.toString().trim();
+            CharSequence last = cues.get(cues.size() - 1).text;
+            String[] lines = last != null ? last.toString().trim().split("\n") : new String[] {""};
+            shown++;
+
+            if (lastLine != null && !lastLine.isEmpty() && text.startsWith(lastLine)) {
+                repeated++;
+            }
+
+            lastLine = lines[lines.length - 1].trim();
+        }
+
+        return shown > 6 && repeated > shown / 3;
     }
 
     private static List<Shown> readShown(Subtitle subtitle) {

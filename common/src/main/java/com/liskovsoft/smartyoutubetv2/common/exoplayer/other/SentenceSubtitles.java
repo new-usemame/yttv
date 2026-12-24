@@ -199,6 +199,7 @@ public final class SentenceSubtitles implements SubtitleDecoderFactory, OnDataCh
         @Override
         public Subtitle transform(Subtitle subtitle) {
             StyledCaptions.onFileDecoded(subtitle);
+            CaptionText.onFileDecoded(subtitle);
             Switch result = new Switch(subtitle, this);
 
             if (mIsEnabled) {
@@ -244,7 +245,8 @@ public final class SentenceSubtitles implements SubtitleDecoderFactory, OnDataCh
             Sentences.Timeline sentences = null;
 
             try {
-                sentences = Sentences.build(subtitle);
+                // Written ones have the lines and times their author chose
+                sentences = Sentences.isRolling(subtitle) ? Sentences.build(subtitle) : null;
                 Log.d(TAG, "%s sentences of %s subtitle events", sentences != null ? sentences.getSentenceCount() : 0, eventTimesUs.length);
             } catch (RuntimeException e) {
                 // Shown as they come instead

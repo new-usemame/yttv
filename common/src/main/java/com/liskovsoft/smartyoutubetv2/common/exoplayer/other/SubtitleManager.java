@@ -12,7 +12,6 @@ import android.view.accessibility.CaptioningManager.CaptionStyle;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.annotation.VisibleForTesting;
-import androidx.core.content.ContextCompat;
 import com.google.android.exoplayer2.text.CaptionStyleCompat;
 import com.google.android.exoplayer2.text.Cue;
 import com.google.android.exoplayer2.text.TextOutput;
@@ -20,11 +19,13 @@ import com.google.android.exoplayer2.ui.SubtitleView;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.R;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs;
+import com.liskovsoft.smartyoutubetv2.common.prefs.CaptionLookData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.CaptionStylesData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.common.DataChangeBase.OnDataChange;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class SubtitleManager implements TextOutput, OnDataChange {
@@ -35,6 +36,12 @@ public class SubtitleManager implements TextOutput, OnDataChange {
     private final AppPrefs mPrefs;
     private final PlayerData mPlayerData;
     private final CaptionStylesData mCaptionStylesData;
+    private final CaptionLookData mCaptionLookData;
+    // Shown while the look is changed and nothing is said (see #onLookChange)
+    private static final long SAMPLE_MS = 4_000;
+    private final OnDataChange mOnLookChange = this::onLookChange;
+    private final Runnable mHideSample = this::hideSample;
+    private boolean mIsEmpty = true;
     // The first track's cues and the second's shown under them (see SecondSubtitles)
     private final Lane mFirstLane = new Lane();
     private final Lane mSecondLane = new Lane();
@@ -69,12 +76,43 @@ public class SubtitleManager implements TextOutput, OnDataChange {
         mPlayerData.setOnChange(this);
         mCaptionStylesData = CaptionStylesData.instance(mContext);
         mCaptionStylesData.setOnChange(this);
+        mCaptionLookData = CaptionLookData.instance(mContext);
+        mCaptionLookData.setOnChange(mOnLookChange);
         configureSubtitleView();
     }
 
     @Override
     public void onDataChange() {
         configureSubtitleView();
+    }
+
+    /**
+     * The new look on the subtitle on the screen, or on a sample line when there's none now
+     */
+    private void onLookChange() {
+        configureSubtitleView();
+
+        if (mSubtitleView != null && mIsEmpty) {
+            mSubtitleView.setCues(Collections.singletonList(new Cue(mContext.getString(R.string.caption_sample))));
+            mSubtitleView.removeCallbacks(mHideSample);
+            mSubtitleView.postDelayed(mHideSample, SAMPLE_MS);
+        }
+    }
+
+    private void hideSample() {
+        if (mIsEmpty) {
+            mSubtitleView.setCues(null);
+        }
+    }
+
+    private List<Cue> clean(List<Cue> cues) {
+        return CaptionText.clean(cues, mCaptionLookData.isSoundsShown());
+    }
+
+    private void showCues(List<Cue> cues) {
+        mIsEmpty = cues.isEmpty();
+        mSubtitleView.removeCallbacks(mHideSample);
+        mSubtitleView.setCues(cues);
     }
 
     @Override
@@ -87,22 +125,22 @@ public class SubtitleManager implements TextOutput, OnDataChange {
         List<Cue> second = new ArrayList<>();
         SecondSubtitles.split(cues, first, second);
         // A second track's, in the middle at the bottom under the first's
-        List<Cue> under = mSecondLane.align(StyledCaptions.withJoinedLines(second));
+        List<Cue> under = clean(mSecondLane.align(StyledCaptions.withJoinedLines(second)));
 
         // In the colors, italics and places their author gave them (see StyledCaptions)
         if (mCaptionStylesData.isApplied() && StyledCaptions.containsStyled(first)) {
-            List<Cue> placed = StyledCaptions.withUnder(StyledCaptions.place(first), under);
+            List<Cue> placed = StyledCaptions.withUnder(clean(StyledCaptions.place(first)), under);
 
             // One at the top and one at the bottom. When the subtitle position setting raises the bottom one near the top one: together
             // where it's raised, one under the other, not drawn over each other
-            mSubtitleView.setCues(StyledCaptions.areApart(placed, mPlayerData.getSubtitlePosition())
+            showCues(StyledCaptions.areApart(placed, mPlayerData.getSubtitlePosition())
                     ? placed : StyledCaptions.together(placed));
             mFirstLane.reset();
         } else {
-            List<Cue> shown = new ArrayList<>(mFirstLane.align(StyledCaptions.withJoinedLines(first)));
+            List<Cue> shown = new ArrayList<>(clean(mFirstLane.align(StyledCaptions.withJoinedLines(first))));
             shown.addAll(under);
             // All in the middle at the bottom: together, one under the other, not drawn over each other
-            mSubtitleView.setCues(StyledCaptions.together(shown));
+            showCues(StyledCaptions.together(shown));
         }
     }
 
@@ -223,32 +261,22 @@ public class SubtitleManager implements TextOutput, OnDataChange {
 
             SubtitleStyle subtitleStyle = getSubtitleStyle();
 
-            if (subtitleStyle.isSystem()) {
-                if (VERSION.SDK_INT >= 19) {
-                    applySystemStyle();
-                }
+            if (subtitleStyle.isSystem() && VERSION.SDK_INT >= 19) {
+                applySystemStyle();
             } else {
-                applyStyle(subtitleStyle);
+                applyLook();
             }
 
             mSubtitleView.setBottomPaddingFraction(mPlayerData.getSubtitlePosition());
         }
     }
 
-    private void applyStyle(SubtitleStyle subtitleStyle) {
-        int textColor = ContextCompat.getColor(mContext, subtitleStyle.subsColorResId);
-        int outlineColor = ContextCompat.getColor(mContext, R.color.black);
-        int backgroundColor = ContextCompat.getColor(mContext, subtitleStyle.backgroundColorResId);
-
-        CaptionStyleCompat style =
-                new CaptionStyleCompat(textColor,
-                        backgroundColor, Color.TRANSPARENT,
-                        subtitleStyle.captionStyle,
-                        outlineColor, Typeface.DEFAULT_BOLD);
-        mSubtitleView.setStyle(style);
-
-        float textSize = getTextSizePx();
-        mSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_PX, textSize);
+    private void applyLook() {
+        // Thin letters need the box behind them
+        String font = mCaptionLookData.getBackground() == CaptionLookData.NO_BOX ? "sans-serif-medium" : "sans-serif";
+        mSubtitleView.setStyle(new CaptionStyleCompat(mCaptionLookData.getTextColor(), mCaptionLookData.getBackground(), Color.TRANSPARENT,
+                mCaptionLookData.getEdge(), Color.BLACK, Typeface.create(font, Typeface.NORMAL)));
+        mSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_PX, getTextSizePx());
     }
 
     @RequiresApi(19)

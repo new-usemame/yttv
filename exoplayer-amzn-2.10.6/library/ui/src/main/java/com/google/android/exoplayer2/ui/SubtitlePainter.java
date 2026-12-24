@@ -423,12 +423,19 @@ import com.liskovsoft.sharedutils.misc.RoundedBackgroundSpan;
 
     if (edgeType == CaptionStyleCompat.EDGE_TYPE_OUTLINE) {
       textPaint.setStrokeJoin(Join.ROUND);
-      textPaint.setStrokeWidth(outlineWidth);
+      // MOD: as thick as the text is big: 2dp is lost on a white picture
+      textPaint.setStrokeWidth(Math.max(outlineWidth, defaultTextSizePx * 0.14f));
       textPaint.setColor(edgeColor);
       textPaint.setStyle(Style.FILL_AND_STROKE);
       (edgeLayout != null ? edgeLayout : layout).draw(canvas);
     } else if (edgeType == CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW) {
-      textPaint.setShadowLayer(shadowRadius, shadowOffset, shadowOffset, edgeColor);
+      // MOD: soft and all around, a little lower: twice, or it is lost on a white picture
+      float blur = Math.max(shadowRadius, defaultTextSizePx * 0.14f);
+      textPaint.setColor(foregroundColor);
+      textPaint.setStyle(Style.FILL);
+      textPaint.setShadowLayer(blur, 0, defaultTextSizePx * 0.04f, edgeColor);
+      layout.draw(canvas);
+      textPaint.setShadowLayer(blur / 2, 0, defaultTextSizePx * 0.03f, edgeColor);
     } else if (edgeType == CaptionStyleCompat.EDGE_TYPE_RAISED
         || edgeType == CaptionStyleCompat.EDGE_TYPE_DEPRESSED) {
       boolean raised = edgeType == CaptionStyleCompat.EDGE_TYPE_RAISED;

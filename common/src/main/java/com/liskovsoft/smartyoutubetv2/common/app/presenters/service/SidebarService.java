@@ -218,6 +218,40 @@ public class SidebarService implements ProfileChangeListener {
         persistState();
     }
 
+    /**
+     * The sidebar as it was edited: the sections and pinned items shown, in their order. A section left out is hidden, a pinned item
+     * left out is unpinned. Settings is always there.
+     */
+    public void setShownSections(List<Integer> sectionIds) {
+        List<Video> result = new ArrayList<>();
+
+        for (int sectionId : sectionIds) {
+            Video item = Helpers.findFirst(mPinnedItems, pinned -> getSectionId(pinned) == sectionId);
+
+            if (item == null && mDefaultSections.containsValue(sectionId)) {
+                item = new Video();
+                item.sectionId = sectionId;
+            }
+
+            if (item != null && !result.contains(item)) {
+                result.add(item);
+            }
+        }
+
+        if (!sectionIds.contains(MediaGroup.TYPE_SETTINGS)) {
+            Video settings = Helpers.findFirst(mPinnedItems, pinned -> pinned != null && pinned.sectionId == MediaGroup.TYPE_SETTINGS);
+
+            if (settings != null) {
+                result.add(settings);
+            }
+        }
+
+        if (!result.isEmpty()) {
+            mPinnedItems = result;
+            persistState();
+        }
+    }
+
     public void moveSectionUp(int sectionId) {
         shiftSection(sectionId, -1);
     }

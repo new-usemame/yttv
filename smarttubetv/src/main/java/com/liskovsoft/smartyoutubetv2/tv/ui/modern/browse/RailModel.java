@@ -3,6 +3,7 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.modern.browse;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -32,6 +33,13 @@ public class RailModel {
 
     public void clear() {
         mSections.clear();
+    }
+
+    /**
+     * @param ids of the sections, in their new order
+     */
+    public void sort(List<Integer> ids) {
+        Collections.sort(mSections, (a, b) -> Integer.compare(ids.indexOf(a.getId()), ids.indexOf(b.getId())));
     }
 
     public int indexOf(int id) {

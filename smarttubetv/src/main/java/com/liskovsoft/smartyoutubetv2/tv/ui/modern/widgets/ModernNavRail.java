@@ -4,9 +4,11 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
@@ -31,6 +33,7 @@ import com.bumptech.glide.load.engine.GlideException;
 import com.bumptech.glide.load.resource.bitmap.CircleCrop;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
 import com.liskovsoft.smartyoutubetv2.common.utils.ImageRefresh;
 import com.liskovsoft.smartyoutubetv2.common.utils.NetworkReturn;
@@ -44,7 +47,10 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.modern.common.ModernTheme;
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Navigation rail at the start of the screen (the right in a right-to-left language). Collapsed it shows icons only, focused
@@ -56,6 +62,7 @@ public class ModernNavRail extends FrameLayout {
     private static final int SECTION_FOCUS_DELAY_MS = 300;
     private static final int TYPE_ACCOUNT = 0;
     private static final int TYPE_SECTION = 2;
+    private static final int TYPE_EDIT = 9;
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private final List<View> mItems = new ArrayList<>();
     private final View mBackground;
@@ -82,13 +89,39 @@ public class ModernNavRail extends FrameLayout {
     private float mExpandFraction;
     private ValueAnimator mAnimator;
     private Runnable mPendingFocus;
+    // EDIT was pressed: the hidden sections are listed too, OK picks an item up, the end key hides or shows it
+    private boolean mIsEditMode;
+    // The item picked up, by OK in the edit mode or by holding OK on it: up and down move it, OK puts it down
+    @Nullable
+    private View mMoving;
+    private boolean mIsOrderChanged;
+    private final Set<Integer> mHidden = new HashSet<>();
+    private final Set<Integer> mHiddenBefore = new HashSet<>();
+    // Set while edited: shown when it's done
+    private boolean mIsModelPending;
+    @Nullable
+    private View mEditItem;
+    @Nullable
+    private TextView mHint;
     private final ViewTreeObserver.OnGlobalFocusChangeListener mFocusListener = (oldFocus, newFocus) -> onFocusMoved(newFocus);
     private final NetworkReturn.Listener mNetworkListener = this::onNetworkReturned;
 
     public interface Listener {
         void onSectionFocused(int sectionId);
         void onSectionClicked(int sectionId);
-        void onSectionLongPressed(int sectionId);
+        /**
+         * The menu key: what can be done with the section
+         */
+        void onSectionMenu(int sectionId);
+        /**
+         * Ids to names
+         */
+        Map<Integer, String> getHiddenSections();
+        /**
+         * @param sectionIds the ones shown, in their order
+         * @param isOnlyMoved none was hidden or shown
+         */
+        void onSectionsEdited(List<Integer> sectionIds, boolean isOnlyMoved);
         void onAccountClicked();
         void onAccountLongClicked();
         void onExpandChanged(float fraction);
@@ -191,6 +224,12 @@ public class ModernNavRail extends FrameLayout {
      */
     public void setModel(RailModel model) {
         mModel = model;
+
+        if (isEditing()) {
+            mIsModelPending = true;
+            return;
+        }
+
         View focused = findFocus();
         Entry focusedEntry = focused != null ? findEntry(focused) : null;
 
@@ -202,11 +241,20 @@ public class ModernNavRail extends FrameLayout {
             addListItem(createItem(new Entry(TYPE_SECTION, model.get(i).getId())));
         }
 
+        if (model.size() > 0) {
+            mEditItem = createItem(new Entry(TYPE_EDIT, -1));
+            addListItem(mEditItem);
+        }
+
         applyExpand();
         applyState();
 
         if (focusedEntry != null) {
             View restored = findItem(focusedEntry.type, focusedEntry.id);
+            if (restored == null) {
+                // It was hidden
+                restored = firstSection();
+            }
             if (restored != null) {
                 restored.requestFocus();
             }
@@ -407,8 +455,12 @@ public class ModernNavRail extends FrameLayout {
     }
 
     private void addListItem(View item) {
-        mList.addView(item, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, getResources().getDimensionPixelSize(R.dimen.modern_rail_item_height)));
+        mList.addView(item, createItemParams());
         mItems.add(item);
+    }
+
+    private LinearLayout.LayoutParams createItemParams() {
+        return new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, getResources().getDimensionPixelSize(R.dimen.modern_rail_item_height));
     }
 
     private View createItem(Entry entry) {
@@ -429,20 +481,43 @@ public class ModernNavRail extends FrameLayout {
                     return true;
                 });
                 break;
+            case TYPE_EDIT:
+                // No icon: small capitals in the color of what isn't chosen
+                item.findViewById(R.id.modern_rail_icon).setVisibility(View.GONE);
+                label.setText(R.string.rail_edit);
+                label.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.modern_rail_edit_size));
+                label.setLetterSpacing(0.12f);
+                item.setOnClickListener(v -> {
+                    if (!finishEditing()) {
+                        startEditing();
+                    }
+                });
+                break;
             default:
                 BrowseSection section = mModel.get(mModel.indexOf(entry.id));
                 label.setText(ModernText.sentenceCase(section.getTitle()));
-                item.setOnClickListener(v -> mListener.onSectionClicked(entry.id));
-                item.setOnLongClickListener(v -> {
-                    mListener.onSectionLongPressed(entry.id);
-                    return true;
-                });
+                setSectionListeners(item, entry);
                 break;
         }
 
+        setKeyListener(item);
+
+        return item;
+    }
+
+    private void setKeyListener(View item) {
         item.setOnKeyListener((v, keyCode, event) -> {
             if (event.getAction() != KeyEvent.ACTION_DOWN) {
                 return false;
+            }
+
+            if (isEditing() && onEditKey(v, keyCode, event)) {
+                return true;
+            }
+
+            if (keyCode == KeyEvent.KEYCODE_MENU && ((Entry) v.getTag()).type == TYPE_SECTION && !isEditing()) {
+                mListener.onSectionMenu(((Entry) v.getTag()).id);
+                return true;
             }
 
             // Leave the rail only toward the content. The start key (the screen edge), above the first and below the last
@@ -452,12 +527,15 @@ public class ModernNavRail extends FrameLayout {
                     || (keyCode == KeyEvent.KEYCODE_DPAD_UP && index == firstVisibleIndex())
                     || (keyCode == KeyEvent.KEYCODE_DPAD_DOWN && index == mItems.size() - 1);
         });
-
-        return item;
     }
 
     private void onFocusMoved(View newFocus) {
         boolean inside = newFocus != null && isDescendant(newFocus);
+
+        if (!inside) {
+            // The focus left it another way than back, e.g. a dialog
+            finishEditing();
+        }
 
         if (inside != mIsExpanded) {
             mIsExpanded = inside;
@@ -479,7 +557,8 @@ public class ModernNavRail extends FrameLayout {
 
         mHandler.removeCallbacks(mPendingFocus);
 
-        if (entry == null) {
+        // Edited, or on EDIT: the section shown stays
+        if (entry == null || entry.type == TYPE_EDIT || isEditing()) {
             return;
         }
 
@@ -564,6 +643,16 @@ public class ModernNavRail extends FrameLayout {
             boolean filled = entry.type == TYPE_SECTION && (mIsExpanded && focusedEntry != null ? focused : entry.id == mSelectedId);
 
             item.setBackgroundResource(pill ? R.drawable.modern_rail_pill : 0);
+            // Picked up: out of the row
+            item.setTranslationX(item == mMoving ? ModernRtl.towardEnd(this, getResources().getDimension(R.dimen.modern_rail_moving_shift)) : 0);
+
+            if (entry.type == TYPE_EDIT) {
+                ((TextView) item.findViewById(R.id.modern_rail_label)).setTextColor(pill ? mOnLightColor : mInactiveColor);
+                continue;
+            }
+
+            boolean isHidden = mIsEditMode && mHidden.contains(entry.id) && entry.type == TYPE_SECTION;
+            item.setAlpha(isHidden && !pill ? 0.45f : 1);
 
             int color = pill ? mOnLightColor : (mIsExpanded || filled) ? mPrimaryColor : mInactiveColor;
             ImageView icon = item.findViewById(R.id.modern_rail_icon);
@@ -571,12 +660,217 @@ public class ModernNavRail extends FrameLayout {
             label.setTextColor(pill ? mOnLightColor : mPrimaryColor);
 
             if (entry.type == TYPE_SECTION) {
-                icon.setImageResource(ModernIcons.forSection(entry.id, filled));
+                icon.setImageResource(item == mMoving ? R.drawable.modern_ic_move
+                        : isHidden ? R.drawable.modern_ic_visibility_off : ModernIcons.forSection(entry.id, filled));
             }
 
             boolean isAvatar = entry.type == TYPE_ACCOUNT && mIsAvatarShown;
             ImageViewCompat.setImageTintList(icon, isAvatar ? null : ColorStateList.valueOf(color));
         }
+    }
+
+    private void setSectionListeners(View item, Entry entry) {
+        item.setOnClickListener(v -> {
+            if (mIsEditMode) {
+                pickUp(v);
+            } else {
+                mListener.onSectionClicked(entry.id);
+            }
+        });
+        item.setOnLongClickListener(v -> {
+            if (mMoving == null) {
+                pickUp(v);
+            }
+            return true;
+        });
+    }
+
+    public boolean isEditing() {
+        return mIsEditMode || mMoving != null;
+    }
+
+    private void startEditing() {
+        mHandler.removeCallbacks(mPendingFocus);
+        mIsEditMode = true;
+        mHidden.clear();
+
+        for (Map.Entry<Integer, String> hidden : mListener.getHiddenSections().entrySet()) {
+            View item = LayoutInflater.from(getContext()).inflate(R.layout.modern_rail_item, this, false);
+            Entry entry = new Entry(TYPE_SECTION, hidden.getKey());
+            item.setTag(entry);
+            ((TextView) item.findViewById(R.id.modern_rail_label)).setText(ModernText.sentenceCase(hidden.getValue()));
+            setSectionListeners(item, entry);
+            setKeyListener(item);
+            mHidden.add(entry.id);
+            mList.addView(item, mList.indexOfChild(mEditItem), createItemParams());
+        }
+
+        mHiddenBefore.clear();
+        mHiddenBefore.addAll(mHidden);
+        updateItems();
+        ((TextView) mEditItem.findViewById(R.id.modern_rail_label)).setText(R.string.rail_done);
+        View first = firstSection();
+
+        if (first != null) {
+            first.requestFocus();
+        }
+
+        applyExpand();
+        applyState();
+        showHint();
+    }
+
+    private void pickUp(View item) {
+        mHandler.removeCallbacks(mPendingFocus);
+        mMoving = item;
+        applyState();
+        showHint();
+    }
+
+    private void putDown() {
+        mMoving = null;
+        applyState();
+
+        showHint();
+
+        if (!mIsEditMode && !finishEditing() && mIsModelPending) {
+            mIsModelPending = false;
+            setModel(mModel);
+        }
+    }
+
+    /**
+     * Keeps what was changed
+     *
+     * @return false when nothing was edited
+     */
+    public boolean finishEditing() {
+        if (!isEditing() && !mIsOrderChanged) {
+            return false;
+        }
+
+        mIsEditMode = false;
+        mMoving = null;
+        List<Integer> shown = new ArrayList<>();
+
+        for (View item : mItems) {
+            Entry entry = (Entry) item.getTag();
+
+            if (entry.type == TYPE_SECTION && !mHidden.contains(entry.id)) {
+                shown.add(entry.id);
+            }
+        }
+
+        boolean isOnlyMoved = mHidden.equals(mHiddenBefore);
+        boolean isChanged = mIsOrderChanged || !isOnlyMoved;
+        mHidden.clear();
+        mHiddenBefore.clear();
+        mIsOrderChanged = false;
+        showHint();
+
+        if (isChanged) {
+            mListener.onSectionsEdited(shown, isOnlyMoved && !mIsModelPending);
+        }
+
+        mIsModelPending = false;
+
+        // Without the hidden ones, EDIT again in place of DONE
+        if (mModel != null) {
+            setModel(mModel);
+        }
+
+        return true;
+    }
+
+    /**
+     * Up and down move the item picked up. In the edit mode the end key hides or shows one.
+     */
+    private boolean onEditKey(View item, int keyCode, KeyEvent event) {
+        Entry entry = (Entry) item.getTag();
+        boolean isOk = keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER;
+
+        if (mMoving != null) {
+            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                move(-1);
+            } else if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                move(1);
+            } else if (isOk && event.getRepeatCount() == 0) {
+                // Not the repeats of the press that picked it up
+                putDown();
+            } else if (keyCode == KeyEvent.KEYCODE_BACK) {
+                return false;
+            }
+
+            return true;
+        }
+
+        if (keyCode == ModernRtl.endKey(item) || keyCode == ModernRtl.startKey(item)) {
+            // Settings stays: it's the way back to everything
+            if (keyCode == ModernRtl.endKey(item) && event.getRepeatCount() == 0 && entry.type == TYPE_SECTION
+                    && entry.id != MediaGroup.TYPE_SETTINGS) {
+                if (!mHidden.remove(entry.id)) {
+                    mHidden.add(entry.id);
+                }
+                applyState();
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * The neighbor goes to the other side of it, so it keeps the focus
+     */
+    private void move(int shift) {
+        int index = mList.indexOfChild(mMoving);
+        View neighbor = mList.getChildAt(index + shift);
+
+        if (neighbor == null || ((Entry) neighbor.getTag()).type != TYPE_SECTION) {
+            return;
+        }
+
+        int height = mMoving.getHeight();
+        mList.removeView(neighbor);
+        mList.addView(neighbor, index, createItemParams());
+        mIsOrderChanged = true;
+        updateItems();
+        slide(mMoving, -shift * height);
+        slide(neighbor, shift * height);
+        View moving = mMoving;
+        moving.post(() -> moving.requestRectangleOnScreen(new Rect(0, -height, moving.getWidth(), 2 * height), false));
+    }
+
+    private void slide(View item, int from) {
+        item.animate().cancel();
+        item.setTranslationY(from);
+        item.animate().translationY(0).setDuration(ModernTheme.ANIM_FAST_MS).setInterpolator(ModernTheme.fastInterpolator()).start();
+    }
+
+    private void updateItems() {
+        mItems.clear();
+        mItems.add(mAccountItem);
+
+        for (int i = 0; i < mList.getChildCount(); i++) {
+            mItems.add(mList.getChildAt(i));
+        }
+    }
+
+    private void showHint() {
+        if (mHint == null) {
+            Resources res = getResources();
+            mHint = new TextView(getContext());
+            mHint.setTextColor(mInactiveColor);
+            mHint.setTextSize(TypedValue.COMPLEX_UNIT_PX, res.getDimension(R.dimen.modern_rail_edit_size));
+            LayoutParams params = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+            params.setMarginStart(res.getDimensionPixelSize(R.dimen.modern_rail_item_x) + res.getDimensionPixelSize(R.dimen.modern_rail_icon_start));
+            params.bottomMargin = res.getDimensionPixelSize(R.dimen.modern_rail_hint_bottom);
+            addView(mHint, params);
+        }
+
+        mHint.setVisibility(isEditing() ? View.VISIBLE : View.GONE);
+        mHint.setText(mMoving != null ? R.string.rail_move_hint : R.string.rail_edit_hint);
     }
 
     private boolean isDescendant(View view) {

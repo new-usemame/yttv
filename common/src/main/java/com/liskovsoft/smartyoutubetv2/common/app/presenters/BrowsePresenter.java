@@ -84,6 +84,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -1133,6 +1134,34 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         Collection<Video> items = getSidebarService().getPinnedItems();
 
         return items.contains(item);
+    }
+
+    /**
+     * The sidebar was edited (see SidebarService#setShownSections). Only moved: nothing is loaded again.
+     */
+    public void setShownSections(List<Integer> sectionIds, boolean isOnlyMoved) {
+        getSidebarService().setShownSections(sectionIds);
+
+        if (isOnlyMoved) {
+            sortSections();
+        } else {
+            updateSections();
+        }
+    }
+
+    /**
+     * The sections that aren't in the sidebar: ids to names, in the default order
+     */
+    public Map<Integer, String> getHiddenSections() {
+        Map<Integer, String> result = new LinkedHashMap<>();
+
+        for (Map.Entry<Integer, Integer> section : getSidebarService().getDefaultSections().entrySet()) {
+            if (!getSidebarService().isSectionPinned(section.getValue())) {
+                result.put(section.getValue(), getContext().getString(section.getKey()));
+            }
+        }
+
+        return result;
     }
 
     public void moveSectionUp(BrowseSection section) {

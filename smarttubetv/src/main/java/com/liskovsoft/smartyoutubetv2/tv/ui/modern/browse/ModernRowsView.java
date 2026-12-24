@@ -10,7 +10,10 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.leanback.widget.FacetProvider;
+import androidx.leanback.widget.ItemAlignmentFacet;
 import androidx.leanback.widget.BaseGridView;
 import androidx.leanback.widget.HorizontalGridView;
 import androidx.leanback.widget.ItemBridgeAdapter;
@@ -65,6 +68,11 @@ public class ModernRowsView extends FrameLayout implements ModernSection, ShelfL
     private final int mHeaderFocusedColor;
     private final int mHeaderColor;
     private int mFocusedShelf = 0;
+    // Under the last shelf (see #setRefreshAction), null for none
+    @Nullable
+    private Runnable mRefreshAction;
+    private static final int VIEW_SHELF = 0;
+    private static final int VIEW_REFRESH = 1;
     private int mPendingPosition = -1;
 
     public ModernRowsView(Context context, VideoGroupPresenter presenter, PresenterSelector cardPresenter) {
@@ -134,6 +142,17 @@ public class ModernRowsView extends FrameLayout implements ModernSection, ShelfL
         mEnlargeFocusedShelf = enlarge;
     }
 
+    /**
+     * A Refresh button under the last shelf. Call before the first update.
+     */
+    public void setRefreshAction(@Nullable Runnable action) {
+        mRefreshAction = action;
+    }
+
+    private boolean hasRefresh() {
+        return mRefreshAction != null && mModel.size() > 0;
+    }
+
     @Override
     public void update(VideoGroup group) {
         mModel.apply(group);
@@ -170,7 +189,8 @@ public class ModernRowsView extends FrameLayout implements ModernSection, ShelfL
 
     @Override
     public int getPosition() {
-        return mShelvesView.getSelectedPosition();
+        // Not the Refresh button's: restored, it would wait for one more shelf
+        return Math.min(mShelvesView.getSelectedPosition(), mModel.size() - 1);
     }
 
     @Override
@@ -199,7 +219,8 @@ public class ModernRowsView extends FrameLayout implements ModernSection, ShelfL
 
     @Override
     public void onShelfInserted(int position) {
-        mAdapter.notifyItemInserted(position);
+        // The Refresh button comes with the first shelf
+        mAdapter.notifyItemRangeInserted(position, mRefreshAction != null && mModel.size() == 1 ? 2 : 1);
     }
 
     @Override
@@ -209,7 +230,7 @@ public class ModernRowsView extends FrameLayout implements ModernSection, ShelfL
             mFocusedShelf--;
         }
 
-        mAdapter.notifyItemRemoved(position);
+        mAdapter.notifyItemRangeRemoved(position, mRefreshAction != null && mModel.size() == 0 ? 2 : 1);
     }
 
     @SuppressLint("NotifyDataSetChanged") // every shelf is gone
@@ -261,28 +282,75 @@ public class ModernRowsView extends FrameLayout implements ModernSection, ShelfL
         }
     }
 
-    private final class ShelvesAdapter extends RecyclerView.Adapter<ShelfViewHolder> {
+    private final class ShelvesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+        @Override
+        public int getItemViewType(int position) {
+            return position < mModel.size() ? VIEW_SHELF : VIEW_REFRESH;
+        }
+
         @NonNull
         @Override
-        public ShelfViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            if (viewType == VIEW_REFRESH) {
+                return new RefreshViewHolder(LayoutInflater.from(parent.getContext()).inflate(R.layout.modern_refresh, parent, false));
+            }
+
             View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.modern_shelf, parent, false);
             return new ShelfViewHolder(view);
         }
 
         @Override
-        public void onBindViewHolder(@NonNull ShelfViewHolder holder, int position) {
-            holder.bind(mModel.get(position), position);
+        public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+            if (holder instanceof ShelfViewHolder) {
+                ((ShelfViewHolder) holder).bind(mModel.get(position), position);
+            }
         }
 
         @Override
-        public void onViewRecycled(@NonNull ShelfViewHolder holder) {
+        public void onViewRecycled(@NonNull RecyclerView.ViewHolder holder) {
             // Give the cards back to the shared pool
-            holder.mItems.setAdapter(null);
+            if (holder instanceof ShelfViewHolder) {
+                ((ShelfViewHolder) holder).mItems.setAdapter(null);
+            }
         }
 
         @Override
         public int getItemCount() {
-            return mModel.size();
+            return mModel.size() + (hasRefresh() ? 1 : 0);
+        }
+    }
+
+    /**
+     * Focused, it's brought up under the last shelf, which stays on the screen
+     */
+    private final class RefreshViewHolder extends RecyclerView.ViewHolder implements FacetProvider {
+        private final ItemAlignmentFacet mFacet = new ItemAlignmentFacet();
+
+        RefreshViewHolder(View view) {
+            super(view);
+            View button = view.findViewById(R.id.modern_refresh_button);
+            ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) button.getLayoutParams();
+            params.setMarginStart(mContentLeft);
+            button.setLayoutParams(params);
+            button.setOnClickListener(v -> {
+                if (mRefreshAction != null) {
+                    mRefreshAction.run();
+                }
+            });
+
+            Resources res = getResources();
+            int shelf = res.getDimensionPixelSize(R.dimen.modern_shelf_header_top) + res.getDimensionPixelSize(R.dimen.modern_shelf_header_line_height)
+                    + res.getDimensionPixelSize(R.dimen.modern_shelf_header_bottom) + mTileTopMargin + mThumbHeight + mTextArea
+                    + res.getDimensionPixelSize(R.dimen.modern_shelf_spacing);
+            ItemAlignmentFacet.ItemAlignmentDef def = new ItemAlignmentFacet.ItemAlignmentDef();
+            def.setItemAlignmentOffset(-shelf);
+            def.setItemAlignmentOffsetPercent(ItemAlignmentFacet.ITEM_ALIGN_OFFSET_PERCENT_DISABLED);
+            mFacet.setAlignmentDefs(new ItemAlignmentFacet.ItemAlignmentDef[] {def});
+        }
+
+        @Override
+        public Object getFacet(Class<?> facetClass) {
+            return ItemAlignmentFacet.class.equals(facetClass) ? mFacet : null;
         }
     }
 

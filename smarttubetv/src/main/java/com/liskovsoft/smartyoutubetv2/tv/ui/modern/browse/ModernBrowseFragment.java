@@ -78,6 +78,7 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.modern.widgets.ModernCardPresenter;
 import com.liskovsoft.smartyoutubetv2.tv.ui.modern.widgets.ModernNavRail;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.time.DateTimeView;
 
+import java.util.Map;
 import java.util.List;
 
 /**
@@ -319,6 +320,11 @@ public class ModernBrowseFragment extends Fragment implements BrowseView, Modern
      * @return true if the back key was consumed
      */
     public boolean onBackPressed() {
+        // Edited: back is done
+        if (mRail != null && mRail.finishEditing()) {
+            return true;
+        }
+
         if (mAccountPicker != null) {
             hideAccountPicker();
             return true;
@@ -686,8 +692,22 @@ public class ModernBrowseFragment extends Fragment implements BrowseView, Modern
     }
 
     @Override
-    public void onSectionLongPressed(int sectionId) {
+    public void onSectionMenu(int sectionId) {
         mPresenter.onSectionLongPressed(sectionId);
+    }
+
+    @Override
+    public Map<Integer, String> getHiddenSections() {
+        return mPresenter.getHiddenSections();
+    }
+
+    @Override
+    public void onSectionsEdited(List<Integer> sectionIds, boolean isOnlyMoved) {
+        if (isOnlyMoved) {
+            mRailModel.sort(sectionIds);
+        }
+
+        mPresenter.setShownSections(sectionIds, isOnlyMoved);
     }
 
     @Override
@@ -724,6 +744,11 @@ public class ModernBrowseFragment extends Fragment implements BrowseView, Modern
     private boolean routeKey(int keyCode) {
         // The account picker covers the page: its keys stay in it (see ModernAccountPickerView#focusSearch)
         if (mAccountPicker != null) {
+            return false;
+        }
+
+        // The arrows move and hide its items (see ModernNavRail#onEditKey)
+        if (mRail.isEditing()) {
             return false;
         }
 
@@ -994,7 +1019,11 @@ public class ModernBrowseFragment extends Fragment implements BrowseView, Modern
 
         switch (section.getType()) {
             case BrowseSection.TYPE_ROW:
-                return new ModernRowsView(context, mPresenter, mCardPresenter);
+                ModernRowsView rows = new ModernRowsView(context, mPresenter, mCardPresenter);
+                if (section.getId() == MediaGroup.TYPE_HOME) {
+                    rows.setRefreshAction(mPresenter::refresh);
+                }
+                return rows;
             case BrowseSection.TYPE_GRID:
                 ModernGridView grid = new ModernGridView(context, mPresenter, mCardPresenter);
                 grid.setMessage(section.getMessage());
