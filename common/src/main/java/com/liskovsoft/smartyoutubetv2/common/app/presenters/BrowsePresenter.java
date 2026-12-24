@@ -72,6 +72,8 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.HomeRowsData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.HomeRowsData.Row;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.SectionFilterData;
+import com.liskovsoft.smartyoutubetv2.common.utils.NetworkReturn;
+import com.liskovsoft.smartyoutubetv2.common.utils.SlowLoad;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.common.utils.ErrorMessages;
 import com.liskovsoft.youtubeapi.service.YouTubeMediaItemService;
@@ -127,6 +129,19 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     // The rows of channels of the last load of Home, with the channel: their cards don't name it (see findAddedHomeRowChannelId)
     private final Map<VideoGroup, String> mAddedHomeRowChannelIds = Collections.synchronizedMap(new IdentityHashMap<>());
     private final Runnable mRefreshSection = this::refresh;
+    /**
+     * A section with nothing to show after this long is asked for again, on a new connection: twice, the second time after twice as
+     * long, then it's left to its timeouts
+     */
+    private static final long SLOW_LOAD_MS = 6_000;
+    private static final int MAX_SLOW_RELOADS = 2;
+    private final Runnable mReloadSlowSection = this::reloadSlowSection;
+    private int mSlowReloads;
+    /**
+     * A section that failed is loaded again as soon as the network is back (see #handleLoadError), at most once in this long
+     */
+    private static final long NETWORK_RELOAD_MS = 3_000;
+    private final NetworkReturn.Listener mNetworkReturn = this::onNetworkReturned;
     /**
      * Waits for the device's clock to be set after a section failed on its date (see #waitForClock), null when none waits
      */
@@ -1110,6 +1125,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     public void onSectionFocused(int sectionId) {
         saveSelectedItems(); // save previous state
         mCurrentSection = findSectionById(sectionId);
+        mSlowReloads = 0;
         mCurrentVideo = null; // fast scroll through the sections (fix empty selected item)
 
         if (getView() != null) {
@@ -1869,6 +1885,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         // The rows of this load share it: a video is kept by the first row that has it
         DuplicateFilter duplicateFilter = DuplicatesData.instance(getContext()).isSectionEnabled(section.getId()) ? new DuplicateFilter() : null;
 
+        waitForSlowSection();
+
         Disposable updateAction = HiddenVideoResolver.resolveGroups(getContext(), VideoCategoryManager.instance(getContext()).resolveGroups(groups), section,
                         mLateLookups)
                 // The rows that lost their videos to Hide content get the next ones before they're shown. Not the hidden ones: they're
@@ -1888,6 +1906,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                             }
 
                             getView().showProgressBar(false);
+                            stopWaitingForSlowSection();
 
                             for (VideoGroup videoGroup : videoGroups) {
                                 // Hidden as a whole (see createRowGroups): kept by the view, to show when the filters change. Not
@@ -2065,6 +2084,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         // isn't an empty section, the end of that reading is (see continueGroup)
         AtomicBoolean isReadOn = new AtomicBoolean();
 
+        waitForSlowSection();
+
         Disposable updateAction = HiddenVideoResolver.resolveGroup(getContext(), VideoCategoryManager.instance(getContext()).resolveGroup(group), section,
                         mLateLookups)
                 .subscribe(
@@ -2076,6 +2097,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                             }
 
                             getView().showProgressBar(false);
+                            stopWaitingForSlowSection();
 
                             VideoGroup videoGroup = VideoGroup.from(baseGroup, mediaGroup);
                             markKeptOnDevice(section, videoGroup);
@@ -2255,7 +2277,52 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         return false;
     }
 
+    private void waitForSlowSection() {
+        Utils.removeCallbacks(mReloadSlowSection);
+        Utils.postDelayed(mReloadSlowSection, SLOW_LOAD_MS << mSlowReloads);
+    }
+
+    /**
+     * The section has its answer, videos or an error
+     */
+    private void stopWaitingForSlowSection() {
+        Utils.removeCallbacks(mReloadSlowSection);
+        mSlowReloads = 0;
+    }
+
+    private void reloadSlowSection() {
+        if (getView() == null || mCurrentSection == null) {
+            return;
+        }
+
+        SlowLoad.note(getContext().getApplicationContext(), "Section " + mCurrentSection.getId(), SLOW_LOAD_MS << mSlowReloads);
+
+        if (mSlowReloads >= MAX_SLOW_RELOADS || mIsChannelContent) {
+            return;
+        }
+
+        int reloads = mSlowReloads + 1;
+        BrowseSection section = mCurrentSection;
+        disposeActions();
+        SlowLoad.dropRequests(() -> {
+            // Another section meanwhile: it's loading by itself
+            if (mCurrentSection == section) {
+                mSlowReloads = reloads;
+                refresh(false);
+            }
+        });
+    }
+
+    private void onNetworkReturned() {
+        // Android tells of a network as it comes and as it's checked: one reload for both
+        Utils.removeCallbacks(mRefreshSection);
+        Utils.postDelayed(mRefreshSection, NETWORK_RELOAD_MS);
+        NetworkReturn.removeListener(mNetworkReturn);
+    }
+
     private void disposeActions() {
+        Utils.removeCallbacks(mReloadSlowSection);
+        NetworkReturn.removeListener(mNetworkReturn);
         RxHelper.disposeActions(mActions);
         // The section's cards go with them
         mLateLookups.clear();
@@ -2657,6 +2724,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void handleLoadError(Throwable error) {
+        stopWaitingForSlowSection();
+
         if (getView() == null) {
             return;
         }
@@ -2698,6 +2767,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             }
 
             Utils.postDelayed(mRefreshSection, 30_000);
+            NetworkReturn.addListener(getContext(), mNetworkReturn);
         }
     }
 
