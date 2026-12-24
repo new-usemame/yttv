@@ -257,6 +257,8 @@ public class PlayerUIController extends BasePlayerController {
             // Not known yet whether there are others (see SubtitlesLookupController): the lists show it
             if (mSubtitlesLookupController.getBusyState().isBusy()) {
                 onSubtitleLongClicked();
+            } else {
+                MessageHelpers.showMessage(getContext(), R.string.msg_no_subtitles);
             }
 
             return;
