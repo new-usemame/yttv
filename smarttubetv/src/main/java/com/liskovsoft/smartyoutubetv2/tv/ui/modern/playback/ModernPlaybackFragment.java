@@ -33,6 +33,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoLoaderController;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter;
 import com.liskovsoft.smartyoutubetv2.common.misc.Skins;
+import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
@@ -53,6 +54,7 @@ import java.util.List;
  * Player with the modern controls overlay. Playback logic is inherited unchanged.
  */
 public class ModernPlaybackFragment extends PlaybackFragment {
+    private static final int SUBTITLES_MOVE_DELAY_MS = 100;
     private static final long FOCUS_PLAY_ON_SHOW_MS = 1_000;
     private final ViewTreeObserver.OnGlobalLayoutListener mStyleProgress = this::styleOverlay;
     private final OnChildViewHolderSelectedListener mRowSelected = new OnChildViewHolderSelectedListener() {
@@ -156,9 +158,64 @@ public class ModernPlaybackFragment extends PlaybackFragment {
     }
 
     @Override
+    public void hideControlsOverlay(boolean runAnimation) {
+        super.hideControlsOverlay(runAnimation);
+        placeSubtitles(false);
+    }
+
+    /**
+     * Like the reference, the subtitles stay readable while the controls show: above the progress bar, not under the buttons and cards
+     */
+    private void placeSubtitles(boolean isOverControls) {
+        View root = getView();
+        View subtitles = root != null ? root.findViewById(R.id.leanback_subtitles) : null;
+
+        if (subtitles == null) {
+            return;
+        }
+
+        float shift = 0;
+
+        if (isOverControls && !mIsShortsMode) {
+            View progress = root.findViewById(R.id.playback_progress);
+
+            if (progress == null || progress.getHeight() == 0 || subtitles.getHeight() == 0) {
+                return;
+            }
+
+            int[] location = new int[2];
+            root.getLocationInWindow(location);
+            int rootTop = location[1];
+            progress.getLocationInWindow(location);
+            int progressTop = location[1] - rootTop;
+
+            // The rows scrolled up to the suggestions, or not in place yet: where the bar is then isn't where it belongs
+            if (progressTop < root.getHeight() / 2 || progressTop > root.getHeight()) {
+                return;
+            }
+
+            // The times stand over the progress bar
+            float room = getResources().getDimension(R.dimen.modern_player_subtitles_over_progress);
+            float bottom = root.getHeight() * (1 - PlayerData.instance(getContext()).getSubtitlePosition());
+            shift = Math.min(0, progressTop - room - bottom);
+        }
+
+        subtitles.animate().translationY(shift).setDuration(ModernTheme.ANIM_FAST_MS);
+    }
+
+    @Override
     public void showControlsOverlay(boolean runAnimation) {
         boolean wasVisible = isControlsOverlayVisible();
         super.showControlsOverlay(runAnimation);
+
+        if (getView() != null) {
+            // The controls slide in: where they end up
+            getView().postDelayed(() -> {
+                if (getContext() != null) {
+                    placeSubtitles(isControlsOverlayVisible());
+                }
+            }, SUBTITLES_MOVE_DELAY_MS);
+        }
 
         // Like the reference, the controls appear with the focus on play/pause (after the key that showed them has been
         // handled, see postFocusPlayPause). Up is the exception: it goes to the progress bar (see dispatchNavigationKey)

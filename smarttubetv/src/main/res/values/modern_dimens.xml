@@ -127,6 +127,8 @@
     <dimen name="modern_player_suggestions_top">220.5dp</dimen>
     <dimen name="modern_player_meta_size">12sp</dimen>
     <dimen name="modern_player_meta_top">8dp</dimen>
+    <!-- Between the subtitles and the progress bar while the controls show: the times stand there -->
+    <dimen name="modern_player_subtitles_over_progress">36dp</dimen>
     <dimen name="modern_player_time_size">10.5sp</dimen>
     <dimen name="modern_player_time_height">15dp</dimen>
     <dimen name="modern_player_bar_height">3dp</dimen>
