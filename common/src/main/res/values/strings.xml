@@ -1349,8 +1349,8 @@
     <string name="screen_dimming_timeout">Screen dimming timeout</string>
     <string name="playlists_rows">Show Playlists section as rows</string>
     <string name="import_subscriptions_group">Import</string>
-    <string name="lb_playback_controls_closed_captioning_disable">Disable Closed Captioning</string>
-    <string name="lb_playback_controls_closed_captioning_enable">Enable Closed Captioning</string>
+    <string name="lb_playback_controls_closed_captioning_disable">Turn off subtitles</string>
+    <string name="lb_playback_controls_closed_captioning_enable">Subtitles</string>
     <string name="my_videos">My videos</string>
     <string name="my_videos_shorts">My videos - Shorts</string>
     <string name="player_audio_focus">Audio focus (pause if other players detected)</string>

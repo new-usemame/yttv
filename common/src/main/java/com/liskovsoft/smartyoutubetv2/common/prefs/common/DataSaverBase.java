@@ -8,7 +8,6 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.AppPrefs.ProfileChangeListene
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
@@ -143,7 +142,11 @@ public abstract class DataSaverBase extends DataChangeBase {
         String[] split = Helpers.splitData(data);
 
         if (split != null) {
-            mValues.addAll(Arrays.asList(split));
+            // One never set, before one that is, was saved as "null": still not set. Read as a number it was -1 instead of its default,
+            // as a color solid white (white subtitles in white boxes after a restart).
+            for (String value : split) {
+                mValues.add("null".equals(value) ? null : value);
+            }
         }
     }
 
