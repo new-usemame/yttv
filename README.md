@@ -10,15 +10,23 @@ What's different here:
 - Hold an item in the side menu to move it, or use Edit at the bottom.
 - There's a Refresh button at the end of Home.
 - The gear in the player opens a short menu with quality and speed in it. The long one is still there under More.
+- Subtitles move up while the player's buttons are showing.
+- If YouTube doesn't answer, the page asks again by itself. It also reloads once the Wi-Fi is back.
 - Smaller card pictures, so scrolling is smoother on projectors and sticks with 2 GB of memory.
 - Movies with copy protection don't play in here. They open in YouTube's own app if you have it.
 - No crash reporter, and it doesn't update itself.
 
 It needs Android 7 or newer and a remote. It isn't made by YouTube or Google.
 
+## Install
+
+Get the APK from [Releases](https://github.com/new-usemame/yttv/releases) and put it on your TV, with `adb install` or the Downloader app. It's the `armeabi-v7a` one, which most sticks, boxes and projectors can run. For a device that only takes 64-bit apps, build it yourself.
+
+New versions show up there too. The app won't tell you about them.
+
 ## Build
 
-There's no download yet, so you build it yourself. You need JDK 25 and the Android SDK, and three folders next to each other:
+You need JDK 25 and the Android SDK, and three folders next to each other:
 
 ```
 git clone https://github.com/new-usemame/yttv electriceel
